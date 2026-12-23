@@ -28,7 +28,7 @@ The [public classifier](https://huggingface.co/Hemkesh26/aegis-complaint-classif
 4. Update docs/eval set if behavior changed.
 5. **Commit** with a clear message and open a **Pull Request** against `main`.
 
-The GitHub Actions CI (`.github/workflows/ci.yml`) builds and tests both services and both images on every PR — it must be green to merge.
+`main` is protected, including for admins. Open a pull request, keep the branch up to date with `main`, and resolve review conversations before merging. All five [CI checks](.github/workflows/ci.yml) must pass: browser tests, secret scanning, Java build and tests, Python classifier checks, and container builds. Force pushes and branch deletion are blocked.
 
 ## Code style
 
