@@ -1,12 +1,14 @@
-# AEGIS v4 — Assisted Complaint Resolution
+# AEGIS v4.0.2 — Assisted Complaint Resolution
 
 ![CI](https://github.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/actions/workflows/ci.yml/badge.svg)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Hugging Face classifier](https://img.shields.io/badge/Hugging%20Face-AEGIS%20classifier-FFD21E)](https://huggingface.co/Hemkesh26/aegis-complaint-classifier)
 
-A banking grievance system that takes a complaint from intake to a regulator-aware, human-approved response — and **verifies its own AI before anything reaches a customer**.
+AEGIS is a self-hosted **banking complaint management system**. It classifies customer complaints, retrieves relevant policy passages and checks draft replies before an operator approves them. Customers can track their case and read the response in the portal.
 
-A **Spring Boot** (Java 21) orchestrator chains seven phases — ingest → classify → compliance → retrieve → draft → verify → audit — calling a **Python DistilBERT** classifier, **pgvector** retrieval, and your chosen AI provider for drafting. Anthropic, NVIDIA NIM, OpenAI, Gemini, Groq, OpenRouter, Ollama and custom OpenAI-compatible endpoints are supported. Provider failures fall back to deterministic templates. Customers get a live-updating portal; operators review and approve responses; each case has an audit trail.
+The Java 21 **Spring Boot** API calls a local **FastAPI / DistilBERT** classifier for 11 CFPB product categories. Hybrid retrieval combines BM25 with PostgreSQL and pgvector. Drafts can use templates or a [configured AI provider](docs/PROVIDERS.md), including Anthropic, NVIDIA NIM, OpenAI, Gemini, Groq, OpenRouter, Ollama and custom OpenAI-compatible endpoints.
+
+[Quickstart](#quickstart) · [API](#api) · [Evaluation](#evaluation) · [Release notes](docs/RELEASE-v4.0.2.md) · [Agent guide](AGENTS.md) · [Plain-text index](llms.txt)
 
 ## Working demo
 
@@ -16,18 +18,16 @@ A customer reports a missing $250 payment. AEGIS classifies it as a student loan
 
 [Run it locally](#quickstart) · [Open the GIF](docs/aegis-demo.gif) (20 seconds). Recorded with synthetic data, local DistilBERT and template drafting. The 3D map illustrates the workflow, not live traffic.
 
-## Current release: v4.0.1
+## Current release: v4.0.2
 
-This correction restores the original UI/UX. The operator console, customer portal and inbox match the pre-v4 interface; the system map keeps its original colors, layout, labels, controls and navigation. The v4.0.0 interface redesign has been removed.
+- Install the [public classifier](classifier/README.md) with `bash infra/download-classifier.sh`. The helper verifies all six inference files and reuses matching downloads.
+- Try the [localhost-only preview](docs/LOCAL-PREVIEW.md) with template drafting, or explore the [3D system map](frontend/architecture.html) with its updated classifier visualization and reduced-motion support.
+- Review complaints in the original desktop layout, with clearer selection feedback, a full-width mobile inbox and better handling of long case references.
+- Find implementation files and focused tests by task in [AGENTS.md](AGENTS.md). Remote readers can fetch the [raw llms.txt index](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/llms.txt) to select individual sources without downloading the dataset.
 
-- Graphics-only upgrades to the existing 3D map: 4096px desktop shadow maps, 1024px environment reflections, up to 2.5x device pixel ratio, maximum supported screen-texture anisotropy and 5,000 desktop particles.
-- Miniature display panels face the camera for legibility. Existing bloom, FXAA, orbit, zoom, component picking and journey controls remain in place.
-- The original automatic balanced profile remains on narrow screens and low-core devices to limit GPU load. Optional postprocessing dependencies have a guarded native-rendering fallback.
-- Backend provider support is retained: Anthropic, NIM, OpenAI, Gemini, Groq, OpenRouter, Ollama and custom compatible endpoints. Configuration uses server-side environment variables; protected API diagnostics and a supervisor-only connection test remain available without adding interface controls.
+[Download v4.0.2](https://github.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/releases/tag/v4.0.2) · [Upgrade instructions](docs/RELEASE-v4.0.2.md#upgrade) · [Design decisions](docs/V4-RESEARCH.md)
 
-See [provider setup](docs/PROVIDERS.md), [current release notes](docs/RELEASE-v4.0.1.md), and [research and product decisions](docs/V4-RESEARCH.md). This is a self-hosted single-tenant release, not a certification of production readiness or regulatory compliance.
-
-**Explore the [interactive 3D architecture](frontend/architecture.html)** at `http://localhost:8088/architecture.html`. Animated journeys illustrate service relationships; they are not live request telemetry.
+This single-tenant prototype is not certified for production or regulatory compliance.
 
 ## Why it's different
 
@@ -39,20 +39,22 @@ See [provider setup](docs/PROVIDERS.md), [current release notes](docs/RELEASE-v4
 - **A learning loop, closed.** Every approval is implicit feedback: the edit-similarity between AI draft and human-approved final is computed, audited, and exported at `GET /api/training-data` as labeled retraining examples.
 - **Case intelligence built in.** Every complaint is embedded at intake (same local model as RAG); operators see similar past cases with duplicate and repeat-complainant flags, and an **Insights** dashboard tracks trends, SLA breaches approaching, risk-signal mix, and how often the AI's drafts ship unedited.
 - **Multilingual intake.** Customers complain in their own language (Hindi, Kannada, Tamil, Spanish, German, …) — detection is deterministic (Unicode scripts + stopword voting, no extra models), the pipeline works on a redacted English translation, and the reply is drafted back in the customer's language. No LLM available → graceful English degradation.
-- **Honestly evaluated.** Accuracy is measured on a *temporal holdout* refreshed from the live CFPB API — not a curated demo set (see [Evaluation](#evaluation)).
+- **Evaluation.** The classifier scored 170/220 (77.3%) on a balanced CFPB sample. The [evaluation](#evaluation) separates this result from the 18-case regression suite.
 - **Explainable by default.** Deadlines, risk flags, escalation, and urgency are deterministic rules with recorded reasons — ML only where it earns its place, and low classifier confidence auto-escalates to a human.
 
 ## Layout
 
 ```
-aegis-v2/
+AEGIS-complaint-resolution/
+├── AGENTS.md     task-to-source map, search commands and targeted tests
+├── llms.txt      public index of documentation and source URLs
 ├── api/          Spring Boot orchestrator (Java 21) — pipeline, gate, audit
 │   ├── src/main/java/com/aegis/api/{controller,dto,entity,repo,service}
 │   ├── src/main/resources/{application.yml,regulations.json,templates.json,knowledge/kb.json}
 │   └── src/test/java/…                  unit tests (grounding gate, compliance clocks, security filter…)
 ├── classifier/   Python FastAPI serving fine-tuned DistilBERT (+ heuristic fallback)
 ├── data/         Curated CFPB training dataset (8,800 labelled narratives)
-├── frontend/     portal.html (customer) · index.html (operator console) · architecture.html (3D)
+├── frontend/     portal.html (customer) · index.html (operator) · inbox.html (mail) · architecture.html (3D)
 ├── eval/         behavioral suite + CFPB temporal-holdout harness
 ├── infra/        model download, local preview setup and Cloud Run deployment
 └── docker-compose.yml   local end-to-end (classifier + api + Postgres/pgvector + nginx)
@@ -116,7 +118,7 @@ Classification is independent of [AI drafting providers](docs/PROVIDERS.md). On 
 - `GET /api/status/{trackingToken}` — status; once responded: reply + summary + follow-up thread
 - `GET /api/status/{trackingToken}/stream` — **SSE live stream**: the page learns about responses and follow-ups the instant an operator sends them (portal falls back to polling automatically)
 
-**Operator** (require `X-API-Key`):
+**Operator** (OIDC bearer token or `X-API-Key`):
 
 - `POST /api/complaints` — run the full pipeline on a case
 - `GET /api/complaints` · `GET /api/complaints/{id}` · `GET /api/escalations` — queue, case + audit trail + thread, escalations
@@ -126,19 +128,20 @@ Classification is independent of [AI drafting providers](docs/PROVIDERS.md). On 
 - `GET /api/insights` — **product intelligence**: category/urgency/daily trends, SLA watchlist, risk-flag mix, repeat complainants, AI-draft quality
 - `GET /api/complaints/{id}/similar` — similar past cases (cosine over stored local embeddings) with duplicate + same-customer flags
 - `POST /api/eval` — fast, side-effect-free scoring endpoint for the eval harness
+- `GET /api/providers` · `POST /api/providers/test` — provider diagnostics and an explicit supervisor-only connection test that may incur a charge
 
 ## Evaluation
 
 Both evaluations call `POST /api/eval` (no LLM, no DB writes). Complete the [quickstart](#quickstart) and confirm `model_loaded` is `true` before comparing results with the recorded DistilBERT runs. The keyword fallback is not the trained model.
 
-**1 · CFPB temporal holdout — the numbers to quote.** A stratified sample of the *most recent* complaint narratives from the CFPB public API. Because they were published after the model was trained, they cannot overlap the training data:
+**1 · CFPB classifier evaluation.** The [recorded sample](eval/cfpb_report.md) contains 20 complaints per category. Run the scorer against the included sample to compare with the recorded result. To test newer narratives, run the optional fetch command first; it replaces the local sample.
 
 ```bash
-python3 eval/fetch_cfpb_sample.py     # ~220 fresh cases, stratified over 11 categories
+# python3 eval/fetch_cfpb_sample.py   # optional: replace the sample with recent cases
 python3 eval/run_eval.py --cfpb       # accuracy + per-category P/R/F1 + confusion matrix
 ```
 
-**Latest holdout run — 77.3% overall accuracy (170/220, all 11 categories)**, consistent with the ~75% held-out test split at training time. Highlights: Vehicle loan F1 **0.95**, Prepaid card **0.91**, Student loan **0.88**. The model's one real weakness is the semantically adjacent debt cluster: "Debt or credit management" acts as a magnet for misclassifications (precision 40%), pulling cases from Debt collection (6×) and Credit reporting (4×) — a category-boundary problem even humans argue about. Full per-category table and confusion matrix: [`eval/cfpb_report.md`](eval/cfpb_report.md). Regenerate any time — recency keeps it honest.
+**Recorded accuracy: 77.3% (170/220).** Six debt collection cases and four credit reporting cases were classified as debt or credit management. See the [confusion matrix and per-category scores](eval/cfpb_report.md). This balanced sample does not estimate accuracy across a live queue with a different product mix.
 
 **2 · Behavioral regression suite** — 18 curated, deliberately clear-cut cases exercising classification, escalation, and retrieval end to end:
 
@@ -200,13 +203,13 @@ Defense in depth, documented in full in [SECURITY.md](SECURITY.md):
 - **AI-output safety:** the grounding gate blocks invented figures, contacts, and template debris at draft *and* send time; overrides are audited.
 - **Data protection:** PII redaction + name tokenization on supported external LLM paths; 128-bit tracking tokens; retention purge job.
 - **Abuse resistance:** per-IP rate limits on intake (LLM-cost abuse) and status (token guessing), **Redis-backed** so they hold across replicas (in-memory fallback, never fails open); `X-Forwarded-For` honored only behind a trusted proxy (`AEGIS_TRUST_PROXY`); 8 KB input cap; suppressed stack traces; non-root containers.
-- **Supply chain:** gitleaks secret-scanning in CI (full history); Dependabot across Maven, pip, Actions, and Dockerfiles.
+- **Supply chain:** Gitleaks secret scanning in CI and Dependabot across Maven, pip, Actions, and Dockerfiles.
 
 **For production:** disable the shared API key (leave `AEGIS_API_KEY` empty and rely on OIDC only), terminate TLS behind a WAF, and move secrets to a secret manager.
 
 ## CI
 
-`.github/workflows/ci.yml` on every push/PR to `main`: gitleaks secret scan → build + **unit-test** the Java API → check the Python classifier → build both container images. A Cloud Run deploy job is scaffolded (commented) for when GCP is connected.
+Changes to protected `main` require a pull request, resolved review conversations and all five [GitHub Actions checks](.github/workflows/ci.yml): browser tests, Gitleaks, Java build and tests, Python classifier checks, and container builds. Cloud Run deployment is not automatic.
 
 ## Deploy to Cloud Run
 

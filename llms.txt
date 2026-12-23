@@ -1,0 +1,34 @@
+# AEGIS: Assisted Complaint Resolution
+
+> Self-hosted banking complaint management with a Java 21 Spring Boot API, local FastAPI/DistilBERT classification, BM25 and pgvector retrieval, draft verification and human approval.
+
+These links follow the public main branch. Start with the guide, then fetch only the files relevant to the question. The classifier weights are hosted separately from the source.
+
+## Start here
+
+- [Repository guide](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/AGENTS.md): Task-to-file map, targeted searches and tests.
+- [README](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/README.md): Quickstart, API routes, model checks and evaluation summary.
+- [Local preview](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/docs/LOCAL-PREVIEW.md): Loopback-only Docker Compose setup and template drafting.
+- [Security](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/SECURITY.md): Authentication, redaction limits and deployment boundaries.
+- [AI providers](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/docs/PROVIDERS.md): Server-side configuration, fallback and billable probes.
+
+## Trace a complaint
+
+- [Public intake and tracking](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/api/src/main/java/com/aegis/api/controller/IntakeController.java): Acknowledgement, status and server-sent events.
+- [Pipeline](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/api/src/main/java/com/aegis/api/service/PipelineService.java): Classification, deadlines, retrieval, drafting, escalation and audit.
+- [Classifier](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/classifier/main.py): Eleven CFPB product categories, health check and keyword fallback.
+- [Retrieval](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/api/src/main/java/com/aegis/api/service/RagRetriever.java): Passage selection and citations.
+- [Draft verification](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/api/src/main/java/com/aegis/api/service/DraftVerifier.java): Grounding and formatting checks, not a general fact checker.
+- [Operator review](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/api/src/main/java/com/aegis/api/controller/AuditController.java): Authorization, re-verification, approval and follow-ups.
+
+## Models and evaluation
+
+- [Hugging Face classifier](https://huggingface.co/Hemkesh26/aegis-complaint-classifier): Public weights, tokenizer and inference examples.
+- [Training data](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/data/README.md): Provenance, schema and privacy notes for 8,800 narratives.
+- [Classifier evaluation](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/eval/cfpb_report.md): 220 cases, per-category results and confusion matrix.
+- [Regression suite](https://raw.githubusercontent.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/main/eval/report.md): 18 curated cases; not a production accuracy estimate.
+
+## Optional
+
+- [Source repository](https://github.com/hemkesh2021-dotcom/AEGIS-complaint-resolution): Demo GIF, issues and contribution links.
+- [Latest release](https://github.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/releases/latest): Release notes and versioned source archives.
