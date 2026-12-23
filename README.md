@@ -8,6 +8,14 @@ A banking grievance system that takes a complaint from intake to a regulator-awa
 
 A **Spring Boot** (Java 21) orchestrator chains seven phases — ingest → classify → compliance → retrieve → draft → verify → audit — calling a **Python DistilBERT** classifier, **pgvector** retrieval, and your chosen AI provider for drafting. Anthropic, NVIDIA NIM, OpenAI, Gemini, Groq, OpenRouter, Ollama and custom OpenAI-compatible endpoints are supported. Provider failures fall back to deterministic templates. Customers get a live-updating portal; operators review and approve responses; each case has an audit trail.
 
+## Working demo
+
+A customer reports a missing $250 payment. AEGIS classifies it as a student loan complaint, an operator edits and approves the draft, and the customer sees the reply in the portal.
+
+![AEGIS demo: a student loan complaint moves from intake through classification and operator approval to the customer portal](docs/aegis-demo.gif)
+
+[Run it locally](#quickstart) · [Open the GIF](docs/aegis-demo.gif) (20 seconds). Recorded with synthetic data, local DistilBERT and template drafting. The 3D map illustrates the workflow, not live traffic.
+
 ## Current release: v4.0.1
 
 This correction restores the original UI/UX. The operator console, customer portal and inbox match the pre-v4 interface; the system map keeps its original colors, layout, labels, controls and navigation. The v4.0.0 interface redesign has been removed.
