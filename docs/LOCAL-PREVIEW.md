@@ -1,11 +1,14 @@
 # Local graphics preview
 
-Start Docker Desktop, then run from the repository root:
+Start Docker Desktop. On a fresh clone, copy `.env.example` to `.env` and set `AEGIS_API_KEY` as in the [quickstart](../README.md#quickstart). Run from the repository root:
 
 ```bash
+bash infra/download-classifier.sh  # DistilBERT: complaint classification
 bash infra/prepare-preview.sh
 docker compose -f docker-compose.yml -f compose.local.yml up -d --build
 ```
+
+The first script verifies and downloads the [public DistilBERT classifier](https://huggingface.co/Hemkesh26/aegis-complaint-classifier) into `../models/complaint_classifier` (about 269 MB). The second prepares **MiniLM for retrieval**, not classification. After startup, check [classifier health](http://localhost:8000/health) for `"model_loaded":true`. If you downloaded the files after startup, run `docker compose -f docker-compose.yml -f compose.local.yml restart classifier`. A value of `false` means the service is using keyword matching.
 
 This preview binds exposed services to `127.0.0.1`, preserves the existing database volume and forces the API into template mode. No paid model calls are made. The preparation script downloads the pinned MiniLM ONNX model (about 90 MB) into gitignored `.local/embedding` and verifies its SHA-256 against the Git LFS digest shipped in Spring AI 1.0.9. The API mounts it read-only and uses the tokenizer already bundled in its dependency, avoiding remote model downloads inside Docker at startup. The regular deployment configuration and `.env` are not modified. Use a Docker Compose version supporting `!override`; validate with `docker compose -f docker-compose.yml -f compose.local.yml config --quiet`.
 
@@ -16,6 +19,7 @@ This preview binds exposed services to `127.0.0.1`, preserves the existing datab
 | Customer portal | http://localhost:8088/portal.html |
 | AEGIS Mail | http://localhost:8088/inbox.html |
 | API health | http://localhost:8080/health |
+| Classifier health | http://localhost:8000/health |
 | Identity provider | http://localhost:8089 |
 
 Use your existing operator API key from `.env` in the console's original sidebar field. Provider keys belong only on the server, not in this field. The local Keycloak realm also retains its original demo accounts. Never expose these demo credentials or services on a public network.

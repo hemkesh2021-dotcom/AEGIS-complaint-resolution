@@ -2,6 +2,7 @@
 
 ![CI](https://github.com/hemkesh2021-dotcom/AEGIS-complaint-resolution/actions/workflows/ci.yml/badge.svg)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Hugging Face classifier](https://img.shields.io/badge/Hugging%20Face-AEGIS%20classifier-FFD21E)](https://huggingface.co/Hemkesh26/aegis-complaint-classifier)
 
 A banking grievance system that takes a complaint from intake to a regulator-aware, human-approved response — and **verifies its own AI before anything reaches a customer**.
 
@@ -45,7 +46,7 @@ aegis-v2/
 ├── data/         Curated CFPB training dataset (8,800 labelled narratives)
 ├── frontend/     portal.html (customer) · index.html (operator console) · architecture.html (3D)
 ├── eval/         behavioral suite + CFPB temporal-holdout harness
-├── infra/        deploy.sh — Cloud Run deploy for both services
+├── infra/        model download, local preview setup and Cloud Run deployment
 └── docker-compose.yml   local end-to-end (classifier + api + Postgres/pgvector + nginx)
 ```
 
@@ -55,22 +56,47 @@ safe-use notes are in [`data/README.md`](data/README.md).
 
 ## Quickstart
 
-For the localhost-only graphics and motion preview, see [Local preview](docs/LOCAL-PREVIEW.md). It preserves the original interface and uses template mode to avoid paid model calls.
+The trained [AEGIS complaint classifier](https://huggingface.co/Hemkesh26/aegis-complaint-classifier) is **public on Hugging Face**, not bundled in the Git clone or Docker image. Download it once for local DistilBERT predictions. You don't need a Hugging Face account, a paid AI key, a GPU or a training run.
+
+**1. Clone and configure.** Install Git, Docker with Compose, Bash, curl and either `sha256sum` or `shasum`. On Windows, use WSL with Docker integration. Run the commands from the repository root after cloning.
 
 ```bash
-cp .env.example .env        # set AEGIS_API_KEY; choose a provider using docs/PROVIDERS.md
-docker compose up --build
+git clone https://github.com/hemkesh2021-dotcom/AEGIS-complaint-resolution.git
+cd AEGIS-complaint-resolution
+test -f .env || cp .env.example .env
 ```
+
+Set `AEGIS_API_KEY` in `.env` to a long random value for the operator console. Leave `AEGIS_LLM_PROVIDER=template` for local drafting without an external provider.
+
+**2. Download the classifier and start AEGIS.** The [download script](infra/download-classifier.sh) fetches about 269 MB of weights, configuration and tokenizer files from a [pinned revision](https://huggingface.co/Hemkesh26/aegis-complaint-classifier/tree/459bf1056b7a10e01651b948ec4a161b8fb269ec). It verifies each SHA-256, reuses matching files and refuses to overwrite a different model. On a shared network, follow the [localhost-only preview](docs/LOCAL-PREVIEW.md) instead of exposing the default Compose ports.
+
+```bash
+bash infra/download-classifier.sh
+docker compose up -d --build
+```
+
+The helper creates `../models/complaint_classifier/` in a **sibling directory of the clone**. Compose mounts it read-only at `/models/complaint_classifier` in Docker.
+
+**3. Verify the model after startup.** Wait for the services to initialize, then run:
+
+```bash
+curl -fsS http://localhost:8000/health
+curl -fsS http://localhost:8000/classify -H 'Content-Type: application/json' \
+  -d '{"text":"My student loan servicer did not apply my tuition loan payment."}'
+```
+
+Look for **`"model_loaded":true`** in the health response. The example should return `Student loan` with confidence around `0.946`. If `model_loaded` is false, FastAPI is running but using keyword matching. Check `docker compose logs classifier`, rerun the download, then `docker compose restart classifier` and check health again. See the [model card](classifier/README.md) for standalone Python and alternative download instructions.
 
 | Surface | URL |
 |---|---|
 | Customer portal | http://localhost:8088/portal.html |
 | Operator console | http://localhost:8088 (enter your `AEGIS_API_KEY` in the sidebar) |
 | 3D architecture | http://localhost:8088/architecture.html |
-| Email inbox (MailHog) | http://localhost:8025 — every customer email lands here locally |
+| AEGIS Mail / Mailpit | http://localhost:8088/inbox.html / http://localhost:8025 |
+| Classifier health | http://localhost:8000/health |
 | API health | http://localhost:8080/health |
 
-The example configuration uses template mode, so no paid AI key is needed to start. Select a provider, set its key and `AEGIS_LLM_MODEL`, then restart the API for AI drafting. Existing NIM-only environments remain supported. On first startup the API ingests `knowledge/kb.json` into pgvector using local ONNX embeddings.
+Classification is independent of [AI drafting providers](docs/PROVIDERS.md). On first startup the API ingests `knowledge/kb.json` into pgvector using a separate MiniLM embedding model. The [local preview](docs/LOCAL-PREVIEW.md) includes a setup command for that model if startup downloads inside Docker fail.
 
 **Try the full loop:** lodge a complaint on the portal (note the `TRK-…` tracking code) → open the case in the console → edit the reply to add an invented figure like `$999` → **Approve & send** gets blocked by the grounding gate with named issues → fix it, send, and watch the portal flip to *Responded* with an AI summary and the full reply.
 
@@ -95,7 +121,7 @@ The example configuration uses template mode, so no paid AI key is needed to sta
 
 ## Evaluation
 
-Two evaluations, honestly separated — one measures real accuracy, the other proves nothing broke. Both call `POST /api/eval` (no LLM, no DB writes; stack must be running).
+Both evaluations call `POST /api/eval` (no LLM, no DB writes). Complete the [quickstart](#quickstart) and confirm `model_loaded` is `true` before comparing results with the recorded DistilBERT runs. The keyword fallback is not the trained model.
 
 **1 · CFPB temporal holdout — the numbers to quote.** A stratified sample of the *most recent* complaint narratives from the CFPB public API. Because they were published after the model was trained, they cannot overlap the training data:
 
@@ -180,7 +206,7 @@ Defense in depth, documented in full in [SECURITY.md](SECURITY.md):
 PROJECT=your-project REGION=asia-south1 ./infra/deploy.sh
 ```
 
-Deploys the classifier (private) and the API (public, wired to the classifier URL). Move the NIM key + DB creds to Secret Manager first.
+The script deploys a private classifier service and a public API. The **public model files** and **private service** are separate: Cloud Run does not inherit the local Compose mount. Supply the verified classifier files at `/models/complaint_classifier` in the deployed container and check `model_loaded` before using it. Store provider keys and database credentials in Secret Manager.
 
 ## Roadmap
 

@@ -7,14 +7,16 @@ Thanks for your interest in improving AEGIS! Contributions of all kinds are welc
 ```bash
 git clone https://github.com/hemkesh2021-dotcom/AEGIS-complaint-resolution.git
 cd AEGIS-complaint-resolution
-cp .env.example .env          # add your NIM key (optional) and set AEGIS_API_KEY
-docker compose up --build
+test -f .env || cp .env.example .env  # set AEGIS_API_KEY in .env
+bash infra/download-classifier.sh
+docker compose up -d --build
+curl -fsS http://localhost:8000/health  # after startup, expect "model_loaded":true
 ```
 
 - API → http://localhost:8080 · Console → http://localhost:8088 · Portal → http://localhost:8088/portal.html
 - Run the evaluation harness: `python3 eval/run_eval.py`
 
-See the [README](README.md) for architecture and endpoints.
+The [public classifier](https://huggingface.co/Hemkesh26/aegis-complaint-classifier) runs locally. A healthy service with `model_loaded: false` uses the keyword fallback. See the [quickstart](README.md#quickstart) for the mount path and troubleshooting.
 
 ## Development workflow
 

@@ -1,11 +1,13 @@
-"""AEGIS v2 — classifier microservice.
+"""AEGIS classifier microservice.
 
 Serves the fine-tuned DistilBERT complaint classifier over HTTP. If the model
 cannot be loaded (e.g. not mounted yet), it falls back to a keyword heuristic so
 the service — and the whole pipeline — still responds.
 
-Run locally:
+Run from the classifier directory (with requirements.txt installed):
+    bash ../infra/download-classifier.sh
     MODEL_DIR=../../models/complaint_classifier uvicorn main:app --port 8000
+Check /health for model_loaded=true, not just status=UP.
 """
 from __future__ import annotations
 

@@ -11,11 +11,17 @@ Two evaluations with two different jobs — never confuse them:
 
 The holdout is *temporal*: `fetch_cfpb_sample.py` pulls the **most recent** narratives, which were published after the model was trained — so they cannot overlap the training data. Re-fetch any time; recency keeps it honest.
 
-**Run it** (stack must be up):
+**Run it** from the repository root with `AEGIS_API_KEY` configured in `.env` or the environment. Follow the [quickstart](../README.md#quickstart) if you have not set up the stack:
 
 ```bash
+bash infra/download-classifier.sh
 docker compose up -d --build api          # exposes POST /api/eval
+curl -fsS http://localhost:8000/health   # wait for startup
+```
 
+Check for **`"model_loaded":true`** before scoring. If it is false, the keyword fallback is active; its results are not comparable to DistilBERT. If you installed the weights while the service was running, restart `classifier` and check again.
+
+```bash
 # behavioral regression suite
 python3 eval/run_eval.py
 

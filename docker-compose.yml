@@ -1,11 +1,10 @@
-# Local end-to-end dev: classifier + API (+ Postgres/pgvector ready for Week 3).
+# Local end-to-end development. Run from the repository root:
 #
-#   docker compose up --build
+#   bash infra/download-classifier.sh
+#   docker compose up -d --build
 #   API        → http://localhost:8080
-#   Classifier → http://localhost:8000/health
-#   Frontend   → open frontend/index.html in a browser (API base = http://localhost:8080)
-#
-# The classifier reuses your v1 trained model via the ../models mount.
+#   Classifier → http://localhost:8000/health (model_loaded must be true for DistilBERT)
+#   Frontend   → http://localhost:8088
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -28,7 +27,7 @@ services:
     environment:
       MODEL_DIR: /models/complaint_classifier
     volumes:
-      - ../models:/models:ro   # reuse the v1 fine-tuned DistilBERT
+      - ../models:/models:ro   # download-classifier.sh installs complaint_classifier here
     ports:
       - "8000:8000"
 
